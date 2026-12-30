@@ -108,8 +108,13 @@ pub fn build_search_bin(
         });
     }
 
+    let metro_stations_path = if stage_dir.join("metro_stations.json").exists() {
+        stage_dir.join("metro_stations.json")
+    } else {
+        processed_dir.join("metro_stations.json")
+    };
     let metro_stations: Vec<RawMetroStation> = serde_json::from_str(
-        &fs::read_to_string(processed_dir.join("metro_stations.json")).map_err(|e| e.to_string())?,
+        &fs::read_to_string(&metro_stations_path).map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())?;
     let raw_metro_stations = metro_stations.len();

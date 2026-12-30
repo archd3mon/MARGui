@@ -9,57 +9,57 @@
       "lazy": false
     },
     "graph": {
-      "file": "graph.acde316f.bin",
-      "sha8": "acde316f",
-      "raw_bytes": 2521920,
-      "gzip_bytes": 1131842,
+      "file": "graph.7016c29b.bin",
+      "sha8": "7016c29b",
+      "raw_bytes": 2522874,
+      "gzip_bytes": 1132156,
       "lazy": false
     },
     "search": {
-      "file": "search.231c45cf.bin",
-      "sha8": "231c45cf",
-      "raw_bytes": 1440839,
-      "gzip_bytes": 540618,
+      "file": "search.9cd8e3f7.bin",
+      "sha8": "9cd8e3f7",
+      "raw_bytes": 1441301,
+      "gzip_bytes": 540932,
       "lazy": true
     },
     "strings": {
-      "file": "strings.3d44144d.bin",
-      "sha8": "3d44144d",
-      "raw_bytes": 148728,
-      "gzip_bytes": 49503,
+      "file": "strings.32632c27.bin",
+      "sha8": "32632c27",
+      "raw_bytes": 149158,
+      "gzip_bytes": 49652,
       "lazy": false
     },
     "timetable": {
-      "file": "timetable.be1397b2.bin",
-      "sha8": "be1397b2",
-      "raw_bytes": 794964,
-      "gzip_bytes": 282110,
+      "file": "timetable.0d328f14.bin",
+      "sha8": "0d328f14",
+      "raw_bytes": 795451,
+      "gzip_bytes": 282277,
       "lazy": false
     },
     "transfers": {
-      "file": "transfers.615aa59f.bin",
-      "sha8": "615aa59f",
-      "raw_bytes": 93768,
-      "gzip_bytes": 50375,
+      "file": "transfers.0b93d407.bin",
+      "sha8": "0b93d407",
+      "raw_bytes": 94296,
+      "gzip_bytes": 50701,
       "lazy": false
     }
   },
   "totals": {
-    "core_raw_bytes": 4463007,
-    "core_gzip_bytes": 2212022,
-    "all_raw_bytes": 5903846,
-    "all_gzip_bytes": 2752640
+    "core_raw_bytes": 4465406,
+    "core_gzip_bytes": 2212978,
+    "all_raw_bytes": 5906707,
+    "all_gzip_bytes": 2753910
   },
   "graph": {
-    "node_count": 91714,
+    "node_count": 91732,
     "road_node_count": 83610,
     "bus_stop_count": 8075,
-    "metro_stop_count": 29,
+    "metro_stop_count": 47,
     "raw_road_edges": 192455,
-    "raw_walk_edges": 33250,
+    "raw_walk_edges": 33358,
     "raw_bus_edges_skipped": 13519,
-    "raw_metro_edges": 56,
-    "dedup_edges": 119212,
+    "raw_metro_edges": 92,
+    "dedup_edges": 119266,
     "asymmetric_len_pairs": 62,
     "max_asymmetric_len_diff_m": 675.1388504020899,
     "raw_geom_edges": 91695,
@@ -75,17 +75,17 @@
     ]
   },
   "transfers": {
-    "stop_count": 8104,
+    "stop_count": 8122,
     "max_dist_m": 300,
-    "connected_stops": 5605,
+    "connected_stops": 5623,
     "isolated_stops_in_graph": 2499,
     "isolated_metro_stops": [
       "metro_pu_03 (Bhosari (Nashik Phata))"
     ],
-    "total_directed_transfers": 15332,
+    "total_directed_transfers": 15446,
     "bus_to_bus": 15202,
-    "bus_to_metro": 65,
-    "metro_to_bus": 65,
+    "bus_to_metro": 122,
+    "metro_to_bus": 122,
     "metro_to_metro": 0
   },
   "timetable": {
@@ -97,11 +97,11 @@
     "gtfs_multi_route_patterns": 22,
     "gtfs_single_profile_verified": true,
     "gtfs_zero_dwell_verified": true,
-    "metro_patterns": 4,
-    "metro_routes": 2,
-    "total_patterns": 1117,
-    "total_pattern_stops": 47410,
-    "total_routes": 1137,
+    "metro_patterns": 6,
+    "metro_routes": 3,
+    "total_patterns": 1119,
+    "total_pattern_stops": 47448,
+    "total_routes": 1138,
     "max_rel_sec": 17435,
     "min_trip_start_sec": 0,
     "max_trip_start_sec": 86100,
@@ -112,14 +112,14 @@
   "search": {
     "raw_landmarks": 8,
     "raw_master_places": 496,
-    "raw_metro_stations": 29,
+    "raw_metro_stations": 47,
     "raw_gtfs_stops": 8075,
     "raw_bus_stops_json": 5624,
     "raw_pois": 27567,
-    "raw_total": 41799,
-    "deduped_total": 40356,
-    "unique_strings": 23997,
+    "raw_total": 41817,
+    "deduped_total": 40371,
+    "unique_strings": 24006,
     "unique_types": 38
   },
-  "core_strings": 5968
+  "core_strings": 5987
 }

@@ -2,7 +2,8 @@
 
 A zero-backend, static-hosted rebuild of **Marg** (Pune PMPML bus, metro, and walking route planner) compiled to WebAssembly and running inside a Web Worker. Designed as a responsive, installable PWA for desktop, mobile, and portfolio iframe embeds (`?embed=1`).
 
-> **Static timetable disclosure:** The GTFS snapshot covers **23 Feb – 22 Aug 2026** (`calendar.txt`) and is **not live**. The date range is ignored during routing. Metro departures are synthesized from a configurable headway constant (default **7 min**, **06:00–22:00 IST**), labeled as an assumption in the UI.
+> **Static timetable disclosure:** The GTFS snapshot covers **23 Feb – 22 Aug 2026** (`calendar.txt`) and is **not live**. The date range is ignored during routing. Metro departures (Purple, Aqua, and Pink Lines) are synthesized from a configurable headway constant (default **7 min**, **06:00–22:00 IST**), labeled as an assumption in the UI.
+> **Pune Metro Line 3 (Pink Line):** Commercial operations began **4 Nov 2026** (with Balewadi High Street & Balewadi Phata opening **25 Nov 2026**). All **19 operational stations** are routed and transfer seamlessly to Purple/Aqua at **Civil Court** (`metro_ix_01`); the 4 stations pending final CMRS clearance (`Baner Gaon`, `Baner Pashan Link Road`, `Bhosale Nagar (RBI)`, `Shivajinagar (Line 3)`) are drawn as hollow markers on the map overlay only and excluded from routing. Source data lives in `lite/data/pink_line.json` (station order from PMRDA / `punerimetro.in`, coordinates from OpenStreetMap).
 > **No ML model:** Unlike the legacy Python backend's synthetic Random Forest regressor, Marg Lite uses real GTFS timetable times for transit and `distance / 1.38 m/s` for walking. An optional rush-hour bus slowdown (`1.35×` during `08:00–11:00` and `17:00–20:00 IST`) is explicit, visible, and **off by default**.
 
 ---
@@ -54,16 +55,16 @@ lite/
 
 | Asset | Raw | Gzip-9 | Lazy |
 |---|---:|---:|---|
-| `graph.acde316f.bin` | 2,462.8 KB | 1,105.3 KB | no |
+| `graph.7016c29b.bin` | 2,463.7 KB | 1,105.6 KB | no |
 | `geom.319d122f.bin` | 882.4 KB | 681.8 KB | no |
-| `timetable.be1397b2.bin` | 776.3 KB | 275.5 KB | no |
-| `transfers.615aa59f.bin` | 91.6 KB | 49.2 KB | no |
-| `strings.3d44144d.bin` | 145.2 KB | 48.3 KB | no |
-| `search.231c45cf.bin` | 1,407.1 KB | 527.9 KB | yes |
+| `timetable.0d328f14.bin` | 776.8 KB | 275.7 KB | no |
+| `transfers.0b93d407.bin` | 92.1 KB | 49.5 KB | no |
+| `strings.32632c27.bin` | 145.7 KB | 48.5 KB | no |
+| `search.9cd8e3f7.bin` | 1,407.5 KB | 528.3 KB | yes |
 | **Core total** | **4.26 MB** | **2.11 MB** | — |
 | **All total (incl. search)** | **5.63 MB** | **2.63 MB** | — |
 
-Packed in `10.79 s` from 91,714 nodes, 225,705 directed road+walk edges (deduplicated to 119,212 undirected edges), 55,081 trips / 2,181,080 `stop_times` rows (verified single-profile across all 1,113 patterns + 4 runtime-headway metro patterns), 15,332 precomputed ≤300 m road-graph transfers, and 40,356 deduped searchable places.
+Packed in `11.02 s` from 91,732 nodes (incl. 18 new Pink Line station nodes + shared `Civil Court` interchange), 225,813 directed road+walk edges (deduplicated to 119,266 undirected edges), 55,081 trips / 2,181,080 `stop_times` rows (verified single-profile across all 1,113 patterns + 6 runtime-headway metro patterns across Purple, Aqua & Pink), 15,446 precomputed ≤300 m road-graph transfers, and 40,371 deduped searchable places.
 
 See [docs/GOLDEN_COMPARISON.md](docs/GOLDEN_COMPARISON.md) for the full 78-case comparison against `baseline.json` (median delta `+4 min`, 0 empty results, 0 unexplained differences).
 
@@ -74,7 +75,8 @@ See [docs/GOLDEN_COMPARISON.md](docs/GOLDEN_COMPARISON.md) for the full 78-case 
 1. **Export neutral JSON/JSONL** (requires `networkx` + `shapely`, Rust never parses pickle):
    ```bash
    uv run --python 3.11 --with networkx --with shapely python lite/scripts/export_sources.py \
-     --src-root <path-to-marg-research-revision-1> --out-dir lite/.stage
+     --src-root <path-to-marg-research-revision-1> --out-dir lite/.stage \
+     --pink-line lite/data/pink_line.json
    ```
 2. **Pack binary assets** (asserts single-profile & zero-dwell properties loudly):
    ```bash

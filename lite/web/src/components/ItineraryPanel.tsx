@@ -51,10 +51,25 @@ export function ItineraryPanel({
               }}
             >
               <div className="leg-rail">
-                <div className={`leg-icon-wrap ${leg.mode}`}>
-                  <ModeIcon mode={leg.mode} />
-                </div>
-                {!isLast && <div className={`leg-line-bar ${leg.mode}`} />}
+                {(() => {
+                  const ll = leg.line.toLowerCase();
+                  const v =
+                    leg.mode === 'metro'
+                      ? ll.includes('pink')
+                        ? 'metro metro-pink'
+                        : ll.includes('aqua')
+                          ? 'metro metro-aqua'
+                          : 'metro'
+                      : leg.mode;
+                  return (
+                    <>
+                      <div className={`leg-icon-wrap ${v}`}>
+                        <ModeIcon mode={leg.mode} />
+                      </div>
+                      {!isLast && <div className={`leg-line-bar ${v}`} />}
+                    </>
+                  );
+                })()}
               </div>
 
               <div className="leg-body">

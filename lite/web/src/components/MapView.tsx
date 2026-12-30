@@ -15,9 +15,17 @@ interface MapViewProps {
 const PUNE_CENTER: [number, number] = [18.5204, 73.8567];
 const LONG_PRESS_MS = 520;
 
+interface OverlayStation {
+  name: string;
+  lat: number;
+  lon: number;
+  operational?: boolean;
+}
+
 interface MetroOverlay {
-  Purple: { name: string; lat: number; lon: number }[];
-  Aqua: { name: string; lat: number; lon: number }[];
+  Purple: OverlayStation[];
+  Aqua: OverlayStation[];
+  Pink?: OverlayStation[];
 }
 
 export function MapView({
@@ -59,8 +67,12 @@ export function MapView({
       .then((data: MetroOverlay | null) => {
         if (!data || !mapRef.current) return;
         const overlay = L.layerGroup();
-        const colors: Record<string, string> = { Purple: '#9B59B6', Aqua: '#1ABC9C' };
-        for (const [lineName, stations] of Object.entries(data) as [string, { name: string; lat: number; lon: number }[]][]) {
+        const colors: Record<string, string> = {
+          Purple: '#9B59B6',
+          Aqua: '#1ABC9C',
+          Pink: '#E91E63',
+        };
+        for (const [lineName, stations] of Object.entries(data) as [string, OverlayStation[]][]) {
           const coords = stations.map((s) => [s.lat, s.lon] as [number, number]);
           L.polyline(coords, {
             color: colors[lineName] ?? '#8E8E93',
@@ -68,14 +80,20 @@ export function MapView({
             opacity: 0.45,
           }).addTo(overlay);
           for (const st of stations) {
+            const isOpen = st.operational !== false;
             L.circleMarker([st.lat, st.lon], {
-              radius: 3.5,
-              fillColor: colors[lineName] ?? '#8E8E93',
-              fillOpacity: 0.75,
-              color: '#FFFFFF',
-              weight: 1,
+              radius: isOpen ? 3.5 : 3.5,
+              fillColor: isOpen ? (colors[lineName] ?? '#8E8E93') : '#FFFFFF',
+              fillOpacity: isOpen ? 0.8 : 0.9,
+              color: isOpen ? '#FFFFFF' : (colors[lineName] ?? '#8E8E93'),
+              weight: isOpen ? 1 : 2,
             })
-              .bindTooltip(`${st.name} (${lineName})`, { direction: 'top' })
+              .bindTooltip(
+                isOpen
+                  ? `${st.name} (${lineName})`
+                  : `${st.name} (${lineName} · opening early 2027)`,
+                { direction: 'top' }
+              )
               .addTo(overlay);
           }
         }
@@ -188,7 +206,9 @@ export function MapView({
         leg.mode === 'metro'
           ? leg.line.toLowerCase().includes('aqua')
             ? '#1ABC9C'
-            : '#AF52DE'
+            : leg.line.toLowerCase().includes('pink')
+              ? '#E91E63'
+              : '#AF52DE'
           : leg.mode === 'bus'
             ? '#007AFF'
             : '#8E8E93';

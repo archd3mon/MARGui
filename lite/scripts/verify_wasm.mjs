@@ -121,5 +121,42 @@ const busOnlyResp = JSON.parse(
 const busOnlyHasMetro = busOnlyResp.routes.some((r) => r.uses_metro);
 console.log(`  exclude_metro check: routes=${busOnlyResp.routes.length} has_metro=${busOnlyHasMetro}`);
 if (busOnlyHasMetro) throw new Error("exclude_metro leaked a metro route!");
+
+// Verify Pink Line (Line 3) routes end-to-end and interchanges at Civil Court
+const pinkDirect = JSON.parse(
+  engine.route(
+    JSON.stringify({
+      source: { lat: 18.590967, lng: 73.746300 }, // Hinjawadi Phase 1
+      destination: { lat: 18.528000, lng: 73.855500 }, // Civil Court
+      departure_time_sec: 32400,
+      mode_preferences: { prefer_metro: true },
+    })
+  )
+);
+const pinkTop = pinkDirect.routes[0];
+const usesPink = pinkTop?.legs.some((l) => l.mode === "metro" && l.line.includes("Pink"));
+console.log(
+  `  Pink Line check (Hinjawadi Ph1 -> Civil Court): top=${pinkTop?.total_time_mins}m legs=${pinkTop?.legs.map((l) => l.mode === "walk" ? `walk(${Math.round(l.length_m)}m)` : `${l.mode}[${l.line}](${l.duration_mins}m)`).join(" -> ")}`
+);
+if (!usesPink) throw new Error("Expected Pink Metro on Hinjawadi Phase 1 -> Civil Court!");
+
+const pinkToPurple = JSON.parse(
+  engine.route(
+    JSON.stringify({
+      source: { lat: 18.579213, lng: 73.688016 }, // Maan
+      destination: { lat: 18.501500, lng: 73.856500 }, // Swargate
+      departure_time_sec: 32400,
+      mode_preferences: { prefer_metro: true },
+    })
+  )
+);
+const interTop = pinkToPurple.routes[0];
+console.log(
+  `  Interchange check (Maan -> Swargate): top=${interTop?.total_time_mins}m xfer=${interTop?.transfers} legs=${interTop?.legs.map((l) => l.mode === "walk" ? `walk(${Math.round(l.length_m)}m)` : `${l.mode}[${l.line}](${l.duration_mins}m)`).join(" -> ")}`
+);
+
+const pinkSearch = JSON.parse(engine.search("Balewadi High Street", 3));
+console.log(`  Pink search('Balewadi High Street') -> top: ${pinkSearch[0]?.display_name}`);
+
 if (memAfter50 >= 64) throw new Error(`WASM memory exceeded 64 MB: ${memAfter50}`);
 if (wasmGz >= 400 * 1024) throw new Error(`WASM gzip exceeded 400 KB: ${wasmGz}`);

@@ -70,6 +70,7 @@ fn parse_gtfs_time(raw: &str) -> Result<u32, String> {
 
 pub fn build_timetable(
     gtfs_dir: &Path,
+    stage_dir: &Path,
     processed_dir: &Path,
     stops: &[StopNodeInfo],
     gtfs_stop_to_idx: &HashMap<String, u16>,
@@ -295,8 +296,13 @@ pub fn build_timetable(
     }
 
     let mut line_edges: HashMap<String, Vec<(String, String)>> = HashMap::new();
-    let mut m_rdr = csv::Reader::from_path(processed_dir.join("metro_edges.csv"))
-        .map_err(|e| format!("open metro_edges.csv: {e}"))?;
+    let metro_edges_path = if stage_dir.join("metro_edges.csv").exists() {
+        stage_dir.join("metro_edges.csv")
+    } else {
+        processed_dir.join("metro_edges.csv")
+    };
+    let mut m_rdr = csv::Reader::from_path(&metro_edges_path)
+        .map_err(|e| format!("open {}: {e}", metro_edges_path.display()))?;
     let mh = m_rdr.headers().map_err(|e| e.to_string())?.clone();
     let mf_i = mh.iter().position(|h| h == "from_station").unwrap();
     let mt_i = mh.iter().position(|h| h == "to_station").unwrap();

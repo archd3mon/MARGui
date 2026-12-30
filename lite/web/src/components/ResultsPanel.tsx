@@ -59,12 +59,23 @@ export function ResultsPanel({
             <div className="mode-chain">
               {r.legs
                 .filter((l) => l.mode !== 'walk' || r.legs.length === 1)
-                .map((leg, idx) => (
-                  <span key={idx} className={`mode-pill ${leg.mode}`}>
-                    <ModeIcon mode={leg.mode} />
-                    <span>{leg.mode === 'walk' ? formatDistance(leg.length_m) : leg.line}</span>
-                  </span>
-                ))}
+                .map((leg, idx) => {
+                  const lineLower = leg.line.toLowerCase();
+                  const variant =
+                    leg.mode === 'metro'
+                      ? lineLower.includes('pink')
+                        ? 'metro metro-pink'
+                        : lineLower.includes('aqua')
+                          ? 'metro metro-aqua'
+                          : 'metro'
+                      : leg.mode;
+                  return (
+                    <span key={idx} className={`mode-pill ${variant}`}>
+                      <ModeIcon mode={leg.mode} />
+                      <span>{leg.mode === 'walk' ? formatDistance(leg.length_m) : leg.line}</span>
+                    </span>
+                  );
+                })}
             </div>
 
             <div className="route-meta">

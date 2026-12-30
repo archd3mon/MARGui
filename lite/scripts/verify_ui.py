@@ -65,11 +65,13 @@ with sync_playwright() as p:
         c.replace("\n", " | ") for c in page.locator(".route-card").all_inner_texts()
     ]
     page.get_by_label("Back to search").click()
-    page.get_by_role("button", name="Katraj → Hinjewadi Phase 1").click()
+    page.get_by_role("button", name="Hinjawadi Phase 1 → Civil Court").click()
     page.wait_for_selector(".route-card", timeout=10000)
+    time.sleep(1.5)
     report["checks"]["example_3_cards"] = [
         c.replace("\n", " | ") for c in page.locator(".route-card").all_inner_texts()
     ]
+    page.screenshot(path=str(OUT_DIR / "desktop_1440_pink_line.png"))
 
     # Check OSM attribution visible
     attr_text = page.locator(".leaflet-control-attribution").inner_text()
@@ -120,7 +122,7 @@ with sync_playwright() as p:
     tp.wait_for_selector("text=Offline-ready", timeout=30000)
     tti_ms = round((time.perf_counter() - t_start) * 1000)
     tp.wait_for_selector("button.example-btn:not([disabled])", timeout=15000)
-    tp.get_by_role("button", name="Katraj → Hinjewadi Phase 1").click()
+    tp.get_by_role("button", name="Hinjawadi Phase 1 → Civil Court").click()
     tp.wait_for_selector(".route-card", timeout=15000)
     throttled_stats = tp.locator(".engine-stats").inner_text()
     report["checks"]["throttled_4g_4x_tti_ms"] = tti_ms

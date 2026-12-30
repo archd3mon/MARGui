@@ -30,11 +30,11 @@ export const EXAMPLE_TRIPS: ExampleTrip[] = [
     departureTime: '08:45:00',
   },
   {
-    title: 'Katraj → Hinjewadi Phase 1',
-    subtitle: 'Cross-city bus & transfer routing',
-    tag: 'Cross-city',
-    origin: { label: 'Katraj', lat: 18.4575, lng: 73.8576 },
-    destination: { label: 'Hinjewadi Phase 1', lat: 18.5913, lng: 73.7389 },
+    title: 'Hinjawadi Phase 1 → Civil Court',
+    subtitle: 'New Pink Line (Line 3) east–west corridor',
+    tag: 'Pink Line',
+    origin: { label: 'Hinjawadi Phase 1', lat: 18.590967, lng: 73.746300 },
+    destination: { label: 'Civil Court', lat: 18.528000, lng: 73.855500 },
     departureTime: '09:30:00',
   },
 ];

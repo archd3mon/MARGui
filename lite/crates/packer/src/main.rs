@@ -97,6 +97,7 @@ fn run() -> Result<(), String> {
     println!("[2/3] Packing GTFS + metro timetable (asserting single-profile property)...");
     let pt = build_timetable(
         &gtfs_dir,
+        &stage_dir,
         &processed_dir,
         &pg.stops,
         &pg.gtfs_stop_to_idx,

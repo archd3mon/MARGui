@@ -712,6 +712,8 @@ select {
 }
 .mode-pill.bus { background: rgba(0, 122, 255, 0.12); color: var(--color-blue); }
 .mode-pill.metro { background: rgba(175, 82, 222, 0.14); color: var(--color-purple); }
+.mode-pill.metro-aqua { background: rgba(26, 188, 156, 0.16); color: #0F8A72; }
+.mode-pill.metro-pink { background: rgba(233, 30, 99, 0.14); color: #C2185B; }
 .mode-pill.walk { background: var(--color-fill); color: var(--color-label2); }
 
 /* Itinerary timeline */
@@ -749,6 +751,8 @@ select {
 }
 .leg-icon-wrap.bus { background: var(--color-blue); }
 .leg-icon-wrap.metro { background: var(--color-purple); }
+.leg-icon-wrap.metro-aqua { background: var(--color-aqua); }
+.leg-icon-wrap.metro-pink { background: var(--color-pink); }
 .leg-icon-wrap.walk { background: var(--color-gray); }
 
 .leg-line-bar {
@@ -760,6 +764,8 @@ select {
 }
 .leg-line-bar.bus { background: var(--color-blue); }
 .leg-line-bar.metro { background: var(--color-purple); }
+.leg-line-bar.metro-aqua { background: var(--color-aqua); }
+.leg-line-bar.metro-pink { background: var(--color-pink); }
 .leg-line-bar.walk { background: var(--color-gray); }
 
 .leg-body {
