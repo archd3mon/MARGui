@@ -21,6 +21,8 @@ pub struct ModePreferences {
     pub prefer_bus: bool,
     #[serde(default)]
     pub avoid_walking: bool,
+    #[serde(default)]
+    pub exclude_metro: bool,
     /// Explicit, off-by-default option: scales bus in-vehicle durations by 1.35x during
     /// 08:00-11:00 and 17:00-20:00 IST.
     #[serde(default)]

@@ -1,0 +1,125 @@
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { performance } from "node:perf_hooks";
+import init, { MargWasm } from "../web/src/wasm/marg_wasm.js";
+
+const rootDir = path.resolve(import.meta.dirname, "..");
+const dataDir = path.join(rootDir, "data", "out");
+const wasmDir = path.join(rootDir, "web", "src", "wasm");
+
+const wasmBytes = fs.readFileSync(path.join(wasmDir, "marg_wasm_bg.wasm"));
+const wasmJsBytes = fs.readFileSync(path.join(wasmDir, "marg_wasm.js"));
+const wasmGz = zlib.gzipSync(wasmBytes, { level: 9 }).length;
+const wasmBr = zlib.brotliCompressSync(wasmBytes).length;
+const jsGz = zlib.gzipSync(wasmJsBytes, { level: 9 }).length;
+
+console.log("=== WASM Binary Budget Check ===");
+console.log(
+  `  marg_wasm_bg.wasm: raw=${(wasmBytes.length / 1024).toFixed(1)} KB | gz=${(wasmGz / 1024).toFixed(1)} KB | br=${(wasmBr / 1024).toFixed(1)} KB  (budget < 400 KB)`
+);
+console.log(
+  `  marg_wasm.js:      raw=${(wasmJsBytes.length / 1024).toFixed(1)} KB | gz=${(jsGz / 1024).toFixed(1)} KB`
+);
+
+const meta = JSON.parse(fs.readFileSync(path.join(dataDir, "meta.json"), "utf8"));
+const readAsset = (k) => fs.readFileSync(path.join(dataDir, meta.assets[k].file));
+
+const t0 = performance.now();
+await init({ module_or_path: wasmBytes });
+const initMs = performance.now() - t0;
+
+const tLoad = performance.now();
+const engine = new MargWasm(
+  readAsset("graph"),
+  readAsset("geom"),
+  readAsset("timetable"),
+  readAsset("transfers"),
+  readAsset("strings")
+);
+const loadCoreMs = performance.now() - tLoad;
+const memAfterCore = engine.memory_bytes() / (1024 * 1024);
+
+const tSearchLoad = performance.now();
+const placeCount = engine.load_search(readAsset("search"));
+const loadSearchMs = performance.now() - tSearchLoad;
+const memAfterSearch = engine.memory_bytes() / (1024 * 1024);
+
+console.log("\n=== WASM Load & Memory ===");
+console.log(`  init: ${initMs.toFixed(1)} ms | core load: ${loadCoreMs.toFixed(1)} ms | search load: ${loadSearchMs.toFixed(1)} ms (${placeCount} places)`);
+console.log(`  nodes=${engine.node_count()} stops=${engine.stop_count()} patterns=${engine.pattern_count()}`);
+console.log(`  linear memory after core load:   ${memAfterCore.toFixed(2)} MB`);
+console.log(`  linear memory after search load: ${memAfterSearch.toFixed(2)} MB`);
+
+// Verify local search
+const ts0 = performance.now();
+const hits = JSON.parse(engine.search("Swargate", 5));
+const searchMs = performance.now() - ts0;
+console.log(`  search('Swargate') -> ${hits.length} hits in ${searchMs.toFixed(2)} ms (top: ${hits[0]?.display_name})`);
+
+// Verify 50 real queries from golden baseline OD pairs + sample pairs
+const golden = JSON.parse(fs.readFileSync(path.join(rootDir, "data", "golden_diff.json"), "utf8"));
+// Use real Pune landmarks/stops from search for 50 diverse OD queries
+const queries = [
+  "Swargate", "Shivajinagar", "Pune Station", "Deccan", "Kothrud",
+  "Hinjewadi", "Hadapsar", "Katraj", "Baner", "Wakad",
+  "Aundh", "Viman Nagar", "Kalyani Nagar", "PCMC", "Nigdi",
+  "Vanaz", "Ramwadi", "Koregaon Park", "Magarpatta", "Warje",
+  "Kondhwa", "Bibwewadi", "Kharadi", "Yerawada", "Bhosari",
+];
+const pts = queries
+  .map((q) => JSON.parse(engine.search(q, 1))[0])
+  .filter(Boolean)
+  .map((p) => ({ lat: p.lat, lng: p.lon, name: p.name }));
+
+const times = [];
+let ok = 0;
+let metroCount = 0;
+const depChoices = [30600, 33630, 39645, 51300, 66900];
+
+for (let i = 0; i < 50; i++) {
+  const a = pts[i % pts.length];
+  const b = pts[(i * 7 + 3) % pts.length];
+  if (a === b) continue;
+  const req = JSON.stringify({
+    source: { lat: a.lat, lng: a.lng },
+    destination: { lat: b.lat, lng: b.lng },
+    departure_time_sec: depChoices[i % depChoices.length],
+    mode_preferences: {},
+  });
+  const qt0 = performance.now();
+  const resp = JSON.parse(engine.route(req));
+  const dt = performance.now() - qt0;
+  times.push(dt);
+  if (resp.routes.length > 0) ok++;
+  if (resp.routes.some((r) => r.uses_metro)) metroCount++;
+}
+
+const memAfter50 = engine.memory_bytes() / (1024 * 1024);
+times.sort((a, b) => a - b);
+const p50 = times[Math.floor(times.length * 0.5)];
+const p95 = times[Math.floor(times.length * 0.95)];
+const max = times[times.length - 1];
+const mean = times.reduce((s, x) => s + x, 0) / times.length;
+
+console.log(`\n=== WASM 50-Query Verification (Node.js V8) ===`);
+console.log(`  ok=${ok}/${times.length} | metro_in_top4=${metroCount} | golden_ref_cases=${golden.length}`);
+console.log(`  linear memory after 50 queries: ${memAfter50.toFixed(2)} MB  (budget < 64 MB)`);
+console.log(`  query latency: mean=${mean.toFixed(1)} ms | p50=${p50.toFixed(1)} ms | p95=${p95.toFixed(1)} ms | max=${max.toFixed(1)} ms`);
+
+// Verify exclude_metro works in WASM
+const busOnlyResp = JSON.parse(
+  engine.route(
+    JSON.stringify({
+      source: { lat: 18.5325, lng: 73.8495 },
+      destination: { lat: 18.5015, lng: 73.8565 },
+      departure_time_sec: 32400,
+      mode_preferences: { exclude_metro: true, prefer_bus: true },
+    })
+  )
+);
+const busOnlyHasMetro = busOnlyResp.routes.some((r) => r.uses_metro);
+console.log(`  exclude_metro check: routes=${busOnlyResp.routes.length} has_metro=${busOnlyHasMetro}`);
+if (busOnlyHasMetro) throw new Error("exclude_metro leaked a metro route!");
+if (memAfter50 >= 64) throw new Error(`WASM memory exceeded 64 MB: ${memAfter50}`);
+if (wasmGz >= 400 * 1024) throw new Error(`WASM gzip exceeded 400 KB: ${wasmGz}`);

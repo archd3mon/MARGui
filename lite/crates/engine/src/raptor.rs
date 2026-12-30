@@ -169,6 +169,7 @@ impl Router {
                     dep_sec,
                     metro_hw,
                     prefs.rush_hour_slowdown,
+                    prefs.exclude_metro,
                     &access_stops,
                     &egress_stops,
                     &egress_map,
@@ -273,6 +274,7 @@ impl Router {
         dep_sec: u32,
         metro_hw: u32,
         rush_hour_slowdown: bool,
+        exclude_metro: bool,
         access_stops: &[ReachResult],
         egress_stops: &[ReachResult],
         egress_map: &HashMap<u16, usize>,
@@ -342,6 +344,9 @@ impl Router {
                 let p_stops = self.timetable.pat_stops(pid);
                 let p_rel = self.timetable.pat_rel_sec(pid);
                 let is_metro = self.timetable.pattern_mode[pid] == MODE_METRO;
+                if exclude_metro && is_metro {
+                    continue;
+                }
                 let wait_buffer = if k > 1 { MIN_TRANSFER_BUFFER_SEC } else { 0 };
 
                 let mut active_trip: Option<(u32, u16, u16, u16)> = None; // (trip_start, route_idx, board_stop, board_pos)
