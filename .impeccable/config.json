@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-31T11:22:23.492Z",
+        "reason": "Mandated by design/tokens.json and AGENTS.md as the SF Pro stand-in"
+      }
+    ]
+  }
+}

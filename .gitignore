@@ -19,3 +19,8 @@ coverage/
 *.jks
 key.properties
 .env
+
+# Installed local AI skills and caches
+.agent/
+.agents/
+.impeccable/hook.cache.json

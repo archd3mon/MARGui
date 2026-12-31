@@ -1,9 +1,11 @@
-/* Derived strictly from design/tokens.json */
+/* Derived from design/tokens.json with floating translucent glass surfaces and separate AA text variants */
 :root {
+  color-scheme: light dark;
   --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Light palette */
+  /* Official tokens.json palette (lines, fills, pins) — light */
   --color-blue: #007AFF;
+  --color-blue-cta: #0066D6; /* 5.42:1 with #FFFFFF */
   --color-green: #34C759;
   --color-orange: #FF9500;
   --color-red: #FF3B30;
@@ -11,14 +13,77 @@
   --color-aqua: #1ABC9C;
   --color-pink: #E91E63;
   --color-gray: #8E8E93;
+
+  /* Floating glass surfaces — light */
   --color-bg: #F2F2F7;
-  --color-card: #FFFFFF;
-  --color-glass: rgba(255, 255, 255, 0.78);
-  --color-label: #000000;
+  --sidebar-glass: rgba(247, 248, 251, 0.84);
+  --sidebar-border: rgba(20, 24, 34, 0.10);
+  --color-card: rgba(255, 255, 255, 0.90);
+  --color-card-solid: #FFFFFF;
+  --color-card-elevated: #FFFFFF;
+  --color-glass: rgba(255, 255, 255, 0.86);
+  --color-map-control: rgba(255, 255, 255, 0.88);
+  --color-label: #111318;
   --color-label2: rgba(60, 60, 67, 0.60);
   --color-label3: rgba(60, 60, 67, 0.30);
-  --color-separator: rgba(60, 60, 67, 0.14);
-  --color-fill: rgba(118, 118, 128, 0.12);
+  --color-separator: rgba(20, 24, 34, 0.11);
+  --color-fill: rgba(118, 118, 128, 0.11);
+  --color-fill-strong: rgba(118, 118, 128, 0.18);
+  --color-scrim: rgba(15, 20, 28, 0.36);
+
+  /* AA-safe text variants — light (>= 4.5:1 on card, sidebar glass, fill, and tints) */
+  --text-secondary: rgba(34, 38, 48, 0.76);
+  --text-placeholder: rgba(34, 38, 48, 0.68);
+  --text-blue: #005BC4;
+  --text-green: #146B2E;
+  --text-orange: #944E00;
+  --text-purple: #7B28A8;
+  --text-aqua: #0B6E5B;
+  --text-pink: #AD1450;
+  --text-red: #B81F18;
+  --text-disabled: #48484D;
+  --bg-disabled: rgba(118, 118, 128, 0.16);
+
+  /* Tinted pill/banner backgrounds — light */
+  --tint-blue: rgba(0, 122, 255, 0.12);
+  --tint-green: rgba(52, 199, 89, 0.14);
+  --tint-orange: rgba(255, 149, 0, 0.14);
+  --tint-purple: rgba(175, 82, 222, 0.13);
+  --tint-aqua: rgba(26, 188, 156, 0.15);
+  --tint-pink: rgba(233, 30, 99, 0.12);
+  --tint-red: rgba(255, 59, 48, 0.12);
+  --border-orange: rgba(255, 149, 0, 0.42);
+  --border-red: rgba(255, 59, 48, 0.38);
+
+  /* Walk / wait / ride bar segments — light */
+  --bar-walk: #5C5C62;
+  --bar-wait: #D98200;
+  --bar-ride-bus: #007AFF;
+  --bar-ride-metro-purple: #AF52DE;
+  --bar-ride-metro-aqua: #159A80;
+  --bar-ride-metro-pink: #E91E63;
+
+  /* Map & focus */
+  --route-casing: rgba(255, 255, 255, 0.94);
+  --walk-path-color: #2C2C30;
+  --walk-path-casing: rgba(255, 255, 255, 0.96);
+  --map-tile-filter: none;
+  --map-bg: #E8E6E1;
+  --focus-ring: #005BC4;
+  --selection-bg: rgba(0, 122, 255, 0.18);
+  --scrollbar-thumb: rgba(34, 38, 48, 0.24);
+
+  /* Pin text colors */
+  --pin-origin-text: #082B11;
+  --pin-dest-bg: #D9261C;
+  --pin-dest-text: #FFFFFF;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.14);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.18);
+  --shadow-sidebar: 0 14px 40px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.14);
 
   /* Spacing */
   --sp-1: 4px;
@@ -30,6 +95,7 @@
   --sp-7: 32px;
 
   /* Radii */
+  --r-tile: 8px;
   --r-sm: 10px;
   --r-md: 14px;
   --r-lg: 20px;
@@ -42,26 +108,88 @@
   --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
 
   /* Glass & touch */
-  --glass-blur: 30px;
+  --glass-blur: 28px;
   --hairline: 0.5px;
   --touch-target: 48px;
+  --touch-min: 44px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --color-blue: #0A84FF;
+    --color-blue-cta: #0066D6; /* 5.42:1 with #FFFFFF */
     --color-green: #30D158;
     --color-orange: #FF9F0A;
     --color-red: #FF453A;
     --color-purple: #BF5AF2;
+    --color-aqua: #1ABC9C;
+    --color-pink: #E91E63;
     --color-gray: #98989D;
-    --color-bg: #000000;
-    --color-card: #1C1C1E;
-    --color-glass: rgba(28, 28, 30, 0.72);
-    --color-label: #FFFFFF;
-    --color-label2: rgba(235, 235, 245, 0.60);
-    --color-label3: rgba(235, 235, 245, 0.30);
-    --color-separator: rgba(84, 84, 88, 0.45);
-    --color-fill: rgba(118, 118, 128, 0.24);
+
+    /* Softly tinted slate-teal translucent dark surface (not pure black) */
+    --color-bg: #141C1F;
+    --sidebar-glass: rgba(20, 28, 31, 0.84);
+    --sidebar-border: rgba(255, 255, 255, 0.12);
+    --color-card: rgba(36, 46, 51, 0.78);
+    --color-card-solid: #1E272B;
+    --color-card-elevated: rgba(48, 60, 66, 0.92);
+    --color-glass: rgba(22, 30, 34, 0.84);
+    --color-map-control: rgba(24, 33, 37, 0.86);
+    --color-label: #F4F6F7;
+    --color-label2: rgba(226, 232, 234, 0.64);
+    --color-label3: rgba(226, 232, 234, 0.34);
+    --color-separator: rgba(255, 255, 255, 0.12);
+    --color-fill: rgba(255, 255, 255, 0.09);
+    --color-fill-strong: rgba(255, 255, 255, 0.16);
+    --color-scrim: rgba(8, 12, 14, 0.58);
+
+    /* AA-safe text variants — dark (5.5:1–15.6:1 on tinted slate-teal glass) */
+    --text-secondary: rgba(226, 232, 234, 0.78);
+    --text-placeholder: rgba(226, 232, 234, 0.66);
+    --text-blue: #78BDFF;
+    --text-green: #69E689;
+    --text-orange: #FFBE5C;
+    --text-purple: #DFABFF;
+    --text-aqua: #63E6CF;
+    --text-pink: #FF85B3;
+    --text-red: #FF948A;
+    --text-disabled: #B7C1C5;
+    --bg-disabled: rgba(255, 255, 255, 0.12);
+
+    /* Tinted pill/banner backgrounds — dark */
+    --tint-blue: rgba(10, 132, 255, 0.20);
+    --tint-green: rgba(48, 209, 88, 0.20);
+    --tint-orange: rgba(255, 159, 10, 0.20);
+    --tint-purple: rgba(191, 90, 242, 0.20);
+    --tint-aqua: rgba(26, 188, 156, 0.20);
+    --tint-pink: rgba(233, 30, 99, 0.22);
+    --tint-red: rgba(255, 69, 58, 0.20);
+    --border-orange: rgba(255, 159, 10, 0.45);
+    --border-red: rgba(255, 69, 58, 0.45);
+
+    /* Walk / wait / ride bar segments — dark */
+    --bar-walk: #B5C0C4;
+    --bar-wait: #FF9F0A;
+    --bar-ride-bus: #0A84FF;
+    --bar-ride-metro-purple: #BF5AF2;
+    --bar-ride-metro-aqua: #1ABC9C;
+    --bar-ride-metro-pink: #E91E63;
+
+    /* Map & focus — filter tile pane ONLY so routes/pins keep true colors */
+    --route-casing: rgba(16, 22, 25, 0.90);
+    --walk-path-color: #F4F6F7;
+    --walk-path-casing: rgba(16, 22, 25, 0.94);
+    --map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.92) saturate(0.62);
+    --map-bg: #141C1F;
+    --focus-ring: #78BDFF;
+    --selection-bg: rgba(10, 132, 255, 0.30);
+    --scrollbar-thumb: rgba(226, 232, 234, 0.28);
+
+    /* Shadows */
+    --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.38);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.58);
+    --shadow-sidebar: 0 16px 44px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.36);
+    --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.48);
   }
 }

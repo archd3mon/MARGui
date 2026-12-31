@@ -413,4 +413,113 @@ mod tests {
             Some((22020, 3))
         );
     }
+
+    #[test]
+    fn pink_line_non_operational_stations_are_excluded_from_packed_routing() {
+        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let data_dir = manifest_dir.join("../../data/out");
+        let pink_json_path = manifest_dir.join("../../data/pink_line.json");
+        if !data_dir.join("meta.json").exists() || !pink_json_path.exists() {
+            return;
+        }
+
+        let pink_raw = std::fs::read_to_string(&pink_json_path).expect("read pink_line.json");
+        let pink_val: serde_json::Value = serde_json::from_str(&pink_raw).expect("parse pink_line");
+        let stations = pink_val["stations"].as_array().expect("stations array");
+        let closed: Vec<(String, f64, f64)> = stations
+            .iter()
+            .filter(|s| s.get("operational").and_then(|v| v.as_bool()) == Some(false))
+            .map(|s| {
+                (
+                    s["name"].as_str().unwrap().to_owned(),
+                    s["lat"].as_f64().unwrap(),
+                    s["lon"].as_f64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(closed.len(), 4, "expected 4 closed Pink Line stations");
+        let closed_lower: std::collections::HashSet<String> =
+            closed.iter().map(|(n, _, _)| n.to_lowercase()).collect();
+
+        let meta_raw = std::fs::read_to_string(data_dir.join("meta.json")).expect("read meta.json");
+        let meta: serde_json::Value = serde_json::from_str(&meta_raw).expect("parse meta.json");
+        let read_asset = |k: &str| {
+            let f = meta["assets"][k]["file"].as_str().unwrap();
+            std::fs::read(data_dir.join(f)).expect("read bin asset")
+        };
+
+        let mut eng = MargEngine::from_bytes(
+            &read_asset("graph"),
+            &read_asset("geom"),
+            &read_asset("timetable"),
+            &read_asset("transfers"),
+            &read_asset("strings"),
+        )
+        .expect("load packed engine");
+
+        // 1. Assert no Pink Line metro pattern contains any non-operational station name
+        for pid in 0..eng.router.timetable.pattern_count {
+            if eng.router.timetable.pattern_mode[pid] != crate::timetable::MODE_METRO {
+                continue;
+            }
+            for &sidx in eng.router.timetable.pat_stops(pid) {
+                let name = eng
+                    .router
+                    .strings
+                    .get(eng.router.timetable.stop_name_id[sidx as usize])
+                    .to_lowercase();
+                assert!(
+                    !closed_lower.contains(&name),
+                    "closed Pink Line station '{}' leaked into metro pattern {}",
+                    name,
+                    pid
+                );
+            }
+        }
+
+        // 2. Assert routing directly to/from every closed station never boards/alights/transfers at it
+        let civil_court = Point {
+            lat: 18.528000,
+            lng: 73.855500,
+        };
+        let hinjawadi = Point {
+            lat: 18.590967,
+            lng: 73.746300,
+        };
+        for (name, lat, lon) in &closed {
+            let pt = Point {
+                lat: *lat,
+                lng: *lon,
+            };
+            for (src, dst) in [(pt, civil_court), (hinjawadi, pt)] {
+                let resp = eng.route(&RouteRequest {
+                    source: src,
+                    destination: dst,
+                    departure_time_sec: Some(32400),
+                    mode_preferences: ModePreferences {
+                        prefer_metro: true,
+                        ..Default::default()
+                    },
+                });
+                for route in &resp.routes {
+                    for leg in &route.legs {
+                        if leg.mode == "metro" {
+                            assert!(
+                                !closed_lower.contains(&leg.from_node.name.to_lowercase()),
+                                "boarded closed station '{}' (probe {})",
+                                leg.from_node.name,
+                                name
+                            );
+                            assert!(
+                                !closed_lower.contains(&leg.to_node.name.to_lowercase()),
+                                "alighted closed station '{}' (probe {})",
+                                leg.to_node.name,
+                                name
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

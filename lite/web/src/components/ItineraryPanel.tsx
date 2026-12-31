@@ -1,75 +1,140 @@
 import type { RouteOption } from '../types';
-import { formatClock, formatDistance, routeBadgeLabel } from '../utils/format';
-import { IconBack, ModeIcon } from './Icons';
+import {
+  computeRouteBreakdown,
+  formatClockMin,
+  formatDistance,
+  formatMins,
+  lineColorVariant,
+} from '../utils/format';
+import { IconBack, IconClock, IconEdit, ModeIcon } from './Icons';
 
 interface ItineraryPanelProps {
+  originLabel: string;
+  destLabel: string;
+  departureTimeSec: number;
   route: RouteOption;
   highlightedLeg: number | null;
   onHighlightLeg: (idx: number | null) => void;
   onBack: () => void;
+  onEditTrip: () => void;
 }
 
 export function ItineraryPanel({
+  originLabel,
+  destLabel,
+  departureTimeSec,
   route,
   highlightedLeg,
   onHighlightLeg,
   onBack,
+  onEditTrip,
 }: ItineraryPanelProps) {
+  const bd = computeRouteBreakdown(route, departureTimeSec);
+  const firstTransitLeg = route.legs.find((l) => l.mode !== 'walk');
+  const rideDotVariant = firstTransitLeg
+    ? lineColorVariant(firstTransitLeg.mode, firstTransitLeg.line)
+    : 'bus';
+  const barSummary = `Walk ${formatMins(bd.walkMin)}, wait ${formatMins(bd.waitMin)}, ride ${formatMins(bd.rideMin)}`;
+
   return (
     <>
-      <div className="panel-header">
+      <div className="trip-header">
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Back to routes">
-          <IconBack />
+          <IconBack size={18} />
         </button>
-        <div className="panel-title-wrap">
-          <h2 className="panel-title">{route.total_time_mins} min</h2>
-          <div className="panel-sub">
-            {routeBadgeLabel(route.route_type)} ·{' '}
+        <div className="trip-header-copy">
+          <div className="trip-header-route">
+            <span className="trip-place">{originLabel}</span>
+            <span className="trip-arrow" aria-hidden="true">→</span>
+            <span className="trip-place">{destLabel}</span>
+          </div>
+          <div className="trip-header-meta">
+            {formatClockMin(bd.departMin)} – {formatClockMin(bd.arriveMin)} · {bd.totalMin} min
+          </div>
+        </div>
+        <button type="button" className="edit-trip-btn" onClick={onEditTrip} aria-label="Edit trip">
+          <IconEdit size={14} />
+          <span>Edit</span>
+        </button>
+      </div>
+
+      <div className="summary-strip">
+        <div className="summary-top">
+          <span className="summary-total">{bd.totalMin} min total</span>
+          <span className="summary-sub">
             {route.transfers === 0
               ? 'Direct'
               : `${route.transfers} transfer${route.transfers > 1 ? 's' : ''}`}{' '}
             · Walk {formatDistance(route.total_walk_m)}
-          </div>
+          </span>
+        </div>
+        <div className="duration-bar" role="img" aria-label={barSummary}>
+          {bd.segments.map((seg, sIdx) => (
+            <span
+              key={sIdx}
+              className={`dur-seg seg-${seg.kind} ${seg.kind === 'ride' ? `var-${seg.variant}` : ''}`}
+              style={{ flexGrow: Math.max(seg.durSec, 30) }}
+              title={`${seg.label} (${seg.durMin === 0 ? '< 1 min' : `${seg.durMin} min`})`}
+            />
+          ))}
+        </div>
+        <div className="bar-legend" aria-hidden="true">
+          <span>
+            <i className="bar-dot seg-walk" /> Walk {formatMins(bd.walkMin)}
+          </span>
+          {bd.waitMin > 0 && (
+            <span>
+              <i className="bar-dot seg-wait" /> Wait {formatMins(bd.waitMin)}
+            </span>
+          )}
+          <span>
+            <i className={`bar-dot seg-ride var-${rideDotVariant}`} /> Ride {formatMins(bd.rideMin)}
+          </span>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 'var(--sp-2)' }}>
-        {route.legs.map((leg, idx) => {
-          const isLast = idx === route.legs.length - 1;
-          const active = highlightedLeg === idx;
+      <div className="itinerary-card">
+        {bd.steps.map((step, sIdx) => {
+          const isLast = sIdx === bd.steps.length - 1;
+          const durLabel = step.durMin === 0 ? '< 1 min' : `${step.durMin} min`;
+
+          if (step.kind === 'wait') {
+            return (
+              <div key={`wait-${sIdx}`} className="wait-row">
+                <div className="wait-rail">
+                  <span className="wait-icon" aria-hidden="true">
+                    <IconClock size={14} />
+                  </span>
+                  {!isLast && <span className="wait-bar" />}
+                </div>
+                <div className="wait-body">
+                  <span>
+                    Wait at <strong>{step.waitAtName}</strong>
+                  </span>
+                  <span className="wait-dur">{durLabel}</span>
+                </div>
+              </div>
+            );
+          }
+
+          const leg = step.leg!;
+          const legIdx = step.legIndex ?? sIdx;
+          const active = highlightedLeg === legIdx;
+          const variant = step.variant;
+
           return (
-            <div
-              key={idx}
+            <button
+              key={`leg-${sIdx}`}
+              type="button"
               className={`leg-item ${active ? 'active' : ''}`}
-              role="button"
-              tabIndex={0}
-              onMouseEnter={() => onHighlightLeg(idx)}
-              onMouseLeave={() => onHighlightLeg(null)}
-              onClick={() => onHighlightLeg(active ? null : idx)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onHighlightLeg(active ? null : idx);
-              }}
+              aria-pressed={active}
+              onClick={() => onHighlightLeg(active ? null : legIdx)}
             >
               <div className="leg-rail">
-                {(() => {
-                  const ll = leg.line.toLowerCase();
-                  const v =
-                    leg.mode === 'metro'
-                      ? ll.includes('pink')
-                        ? 'metro metro-pink'
-                        : ll.includes('aqua')
-                          ? 'metro metro-aqua'
-                          : 'metro'
-                      : leg.mode;
-                  return (
-                    <>
-                      <div className={`leg-icon-wrap ${v}`}>
-                        <ModeIcon mode={leg.mode} />
-                      </div>
-                      {!isLast && <div className={`leg-line-bar ${v}`} />}
-                    </>
-                  );
-                })()}
+                <div className={`leg-icon-tile ${variant}`}>
+                  <ModeIcon mode={leg.mode} size={15} />
+                </div>
+                {!isLast && <div className={`leg-line-bar ${variant}`} />}
               </div>
 
               <div className="leg-body">
@@ -81,31 +146,28 @@ export function ItineraryPanel({
                         ? leg.line
                         : `Bus ${leg.line}`}
                   </span>
-                  <span style={{ color: 'var(--color-label2)', fontWeight: 600, fontSize: 13 }}>
-                    {leg.duration_mins} min
-                  </span>
+                  <span className="leg-dur">{durLabel}</span>
                 </div>
                 <div className="leg-detail">
                   {leg.from_node.name} → {leg.to_node.name}
                 </div>
                 <div className="leg-detail">
                   {leg.mode === 'walk' ? (
-                    <>{formatDistance(leg.length_m)} along roads</>
+                    <>
+                      {formatClockMin(step.startMin)} – {formatClockMin(step.endMin)} ·{' '}
+                      {formatDistance(leg.length_m)} along roads
+                    </>
                   ) : (
                     <>
-                      {leg.depart_sec !== undefined && leg.arrive_sec !== undefined && (
-                        <>
-                          {formatClock(leg.depart_sec)} – {formatClock(leg.arrive_sec)} ·{' '}
-                        </>
-                      )}
+                      {formatClockMin(step.startMin)} – {formatClockMin(step.endMin)} ·{' '}
                       {leg.stops_count ? `${leg.stops_count} stops · ` : ''}
                       {formatDistance(leg.length_m)}
-                      {leg.mode === 'metro' ? ' (scheduled headway assumption)' : ' (scheduled)'}
+                      {leg.mode === 'metro' ? ' · Headway assumption' : ' · Scheduled'}
                     </>
                   )}
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

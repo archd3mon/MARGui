@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T11:16:00Z",
+  "title": "Design System: Marg Lite",
+  "extensions": {
+    "colorMeta": {
+      "bus-blue": {
+        "role": "primary",
+        "displayName": "Transit Blue",
+        "canonical": "#007AFF",
+        "tonalRamp": [
+          "#002B5C",
+          "#003E85",
+          "#0052AD",
+          "#0066D6",
+          "#007AFF",
+          "#3395FF",
+          "#66B0FF",
+          "#CCE5FF"
+        ]
+      },
+      "metro-purple": {
+        "role": "secondary",
+        "displayName": "Purple Line",
+        "canonical": "#AF52DE",
+        "tonalRamp": [
+          "#3C1452",
+          "#551D73",
+          "#6E2694",
+          "#8F3CB8",
+          "#AF52DE",
+          "#C174E6",
+          "#D6A1F0",
+          "#F1E0FA"
+        ]
+      },
+      "metro-aqua": {
+        "role": "secondary",
+        "displayName": "Aqua Line",
+        "canonical": "#1ABC9C",
+        "tonalRamp": [
+          "#083D32",
+          "#0B5848",
+          "#0F735F",
+          "#14967C",
+          "#1ABC9C",
+          "#48CBB1",
+          "#85DEC9",
+          "#D6F5EE"
+        ]
+      },
+      "metro-pink": {
+        "role": "secondary",
+        "displayName": "Pink Line",
+        "canonical": "#E91E63",
+        "tonalRamp": [
+          "#4D0820",
+          "#700B2F",
+          "#940F3E",
+          "#BF1651",
+          "#E91E63",
+          "#EE4D84",
+          "#F485AA",
+          "#FCD6E3"
+        ]
+      },
+      "origin-green": {
+        "role": "tertiary",
+        "displayName": "Origin Green",
+        "canonical": "#34C759",
+        "tonalRamp": [
+          "#0E3B19",
+          "#155726",
+          "#1E7834",
+          "#289F46",
+          "#34C759",
+          "#5DD47A",
+          "#93E3A6",
+          "#DCF7E3"
+        ]
+      },
+      "dest-red": {
+        "role": "tertiary",
+        "displayName": "Destination Red",
+        "canonical": "#FF3B30",
+        "tonalRamp": [
+          "#520C08",
+          "#7A120D",
+          "#A61A12",
+          "#D4261C",
+          "#FF3B30",
+          "#FF645B",
+          "#FF9A94",
+          "#FFDAD8"
+        ]
+      },
+      "surface-bg": {
+        "role": "neutral",
+        "displayName": "Light Canvas",
+        "canonical": "#F2F2F7",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#636366",
+          "#8E8E93",
+          "#AEAEB2",
+          "#D1D1D6",
+          "#E5E5EA",
+          "#F2F2F7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title3": {
+        "displayName": "Panel Title",
+        "purpose": "Routes header and itinerary total duration."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Brand title and primary button label."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Inputs, example trip titles, and leg headings."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Trip metadata, subtitles, and leg details."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Badges, mode pills, engine stats, and disclosures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "swap-float",
+        "value": "0 2px 8px rgba(0, 0, 0, 0.08)",
+        "purpose": "Floating swap control over O/D divider."
+      },
+      {
+        "name": "sheet-lift",
+        "value": "0 -8px 28px rgba(0, 0, 0, 0.14)",
+        "purpose": "Mobile bottom sheet lifted above map."
+      },
+      {
+        "name": "popover-float",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.16)",
+        "purpose": "Autocomplete dropdown and dropped-pin popover."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fast",
+        "value": "200ms cubic-bezier(0.33, 1, 0.68, 1)",
+        "purpose": "Hover, active, chevron, and chip state transitions."
+      },
+      {
+        "name": "base",
+        "value": "300ms cubic-bezier(0.33, 1, 0.68, 1)",
+        "purpose": "Panel and overlay transitions."
+      },
+      {
+        "name": "sheet",
+        "value": "350ms cubic-bezier(0.33, 1, 0.68, 1)",
+        "purpose": "Mobile bottom sheet snap transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "390px"
+      },
+      {
+        "name": "split",
+        "value": "768px"
+      },
+      {
+        "name": "desktop",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Triggers transit routing between selected origin and destination.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Find routes</button>",
+      "css": ".ds-btn-primary { width: 100%; min-height: 48px; border: none; border-radius: 14px; background: var(--color-blue, #007AFF); color: #fff; font: 600 17px/22px Inter, sans-serif; cursor: pointer; transition: opacity 200ms cubic-bezier(0.33,1,0.68,1); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-blue, #007AFF); outline-offset: 2px; }"
+    },
+    {
+      "name": "O/D Input Group",
+      "kind": "input",
+      "refersTo": "input-group",
+      "description": "Grouped origin and destination search card with green/red markers.",
+      "html": "<div class=\"ds-od\"><div class=\"ds-od-row\"><span class=\"ds-dot ds-origin\"></span><input class=\"ds-in\" placeholder=\"Origin stop or place\" /></div><div class=\"ds-od-row\"><span class=\"ds-dot ds-dest\"></span><input class=\"ds-in\" placeholder=\"Destination stop or place\" /></div></div>",
+      "css": ".ds-od { background: var(--color-card, #fff); border-radius: 20px; border: 0.5px solid var(--color-separator, rgba(60,60,67,0.14)); } .ds-od-row { display: flex; align-items: center; min-height: 48px; padding: 0 12px; gap: 12px; } .ds-od-row + .ds-od-row { border-top: 0.5px solid var(--color-separator, rgba(60,60,67,0.14)); } .ds-dot { width: 10px; height: 10px; border-radius: 50%; } .ds-origin { background: #34C759; } .ds-dest { background: #FF3B30; } .ds-in { flex: 1; border: none; background: transparent; font: 400 15px/20px Inter, sans-serif; color: var(--color-label, #000); }"
+    },
+    {
+      "name": "Preference Chip",
+      "kind": "chip",
+      "refersTo": "pref-chip",
+      "description": "Toggle pill for routing preferences (Prefer metro, Bus only, etc.).",
+      "html": "<button class=\"ds-chip\" type=\"button\">Prefer metro</button>",
+      "css": ".ds-chip { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 0.5px solid var(--color-separator, rgba(60,60,67,0.14)); background: var(--color-fill, rgba(118,118,128,0.12)); color: var(--color-label, #000); font: 600 13px/18px Inter, sans-serif; cursor: pointer; } .ds-chip:hover { opacity: 0.85; }"
+    },
+    {
+      "name": "Route Card",
+      "kind": "card",
+      "refersTo": "route-card",
+      "description": "Selectable transit itinerary summary showing mode chain and duration.",
+      "html": "<button class=\"ds-route\" type=\"button\"><div class=\"ds-top\"><span class=\"ds-badge\">Recommended</span><strong>16 min</strong></div><div class=\"ds-meta\">Direct · Walk 254 m</div></button>",
+      "css": ".ds-route { width: 100%; text-align: left; padding: 12px 16px; border-radius: 20px; border: 1.5px solid var(--color-blue, #007AFF); background: var(--color-card, #fff); color: var(--color-label, #000); font-family: Inter, sans-serif; cursor: pointer; } .ds-top { display: flex; justify-content: space-between; align-items: baseline; } .ds-badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(0,122,255,0.14); color: #005EC4; } .ds-meta { margin-top: 8px; font-size: 13px; color: rgba(60,60,67,0.75); }"
+    },
+    {
+      "name": "Topbar",
+      "kind": "nav",
+      "description": "56px frosted glass header carrying brand mark and connection status.",
+      "html": "<header class=\"ds-bar\"><span class=\"ds-brand\">Marg Lite</span><span class=\"ds-status\">Offline-ready</span></header>",
+      "css": ".ds-bar { height: 56px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: var(--color-glass, rgba(255,255,255,0.78)); border-bottom: 0.5px solid var(--color-separator, rgba(60,60,67,0.14)); font-family: Inter, sans-serif; } .ds-brand { font-size: 17px; font-weight: 600; } .ds-status { font-size: 12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pocket Transit Instrument",
+    "overview": "Marg Lite is a calm, high-clarity civic transit instrument derived from design/tokens.json. Neutral grouped surfaces and frosted glass chrome recede behind the live Pune map so the transit network and active route always carry visual priority.\n\nThis document captures the incumbent lite/web system as audited before polish. The current code exposes light and dark tokens from design/tokens.json, paired with Leaflet/OpenStreetMap tiles and official Pune Metro line colors.",
+    "keyCharacteristics": [
+      "Neutral grouped light (#F2F2F7 / #FFFFFF) and dark (#000000 / #1C1C1E) canvases anchored by crisp hairline borders (0.5px).",
+      "Official line colors (#007AFF Bus, #AF52DE Purple, #1ABC9C Aqua, #E91E63 Pink, #8E8E93 Walk) reserved strictly for transit semantics and primary controls.",
+      "Single bundled sans family (Inter) with tight display tracking and clean tabular alignment for clocks and durations.",
+      "Responsive split-pane on desktop (396px sidebar + live map) and frosted three-snap bottom sheet (14% / 50% / 92%) on mobile."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Line Color Rule",
+        "body": "Reserve Purple, Aqua, Pink, and Transit Blue strictly for their corresponding transit mode or active route action—never decorate unrelated UI chrome with line hues.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do use tokens from design/tokens.json (--sp-*, --r-*, --color-*, --motion-*) across all components.",
+      "Do keep Leaflet and OpenStreetMap attribution fully visible and unclipped on both desktop and mobile.",
+      "Do maintain >= 44px touch targets on interactive controls and >= 4.5:1 contrast separately in light and dark modes.",
+      "Do label schedule-based transit clearly and never imply live tracking."
+    ],
+    "donts": [
+      "Don't use SF Pro or external Apple assets; keep bundled Inter.",
+      "Don't add runtime dependencies without approval.",
+      "Don't tint the entire map canvas when darkening tiles in dark mode—filter only the tile pane so route lines, pins, and markers retain true official colors.",
+      "Don't rely on color alone to communicate transit line, route differences, or open/closed station status."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "47a3e9cf3b073d8ca59fea8bb67b3e92176b6c2e1aa9b2c508036f0cb2f867c0"
+  }
+}

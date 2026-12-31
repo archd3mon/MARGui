@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { ModePreferences, Place, SelectedPlace } from '../types';
-import { formatCalendarDate } from '../utils/format';
-import { IconChevron, IconClose, IconSwap } from './Icons';
+import { IconChevron, IconClose, IconMetro, IconSearch, IconSwap } from './Icons';
 
 export interface ExampleTrip {
   title: string;
   subtitle: string;
   tag: string;
+  tagVariant: 'purple' | 'aqua' | 'pink';
   origin: SelectedPlace;
   destination: SelectedPlace;
   departureTime: string;
@@ -15,26 +15,29 @@ export interface ExampleTrip {
 export const EXAMPLE_TRIPS: ExampleTrip[] = [
   {
     title: 'Shivaji Nagar → Swargate',
-    subtitle: 'Purple Line metro corridor vs bus',
-    tag: 'Metro',
+    subtitle: 'Purple Line vs bus',
+    tag: 'Line 1',
+    tagVariant: 'purple',
     origin: { label: 'Shivaji Nagar Metro', lat: 18.5325, lng: 73.8495 },
     destination: { label: 'Swargate', lat: 18.5015, lng: 73.8565 },
     departureTime: '09:15:00',
   },
   {
     title: 'Vanaz → Pune Railway Station',
-    subtitle: 'Aqua Line east–west commute',
-    tag: 'Aqua Line',
-    origin: { label: 'Vanaz', lat: 18.5133, lng: 73.8050 },
-    destination: { label: 'Pune Railway Station', lat: 18.5290, lng: 73.8755 },
+    subtitle: 'East–west metro commute',
+    tag: 'Line 2',
+    tagVariant: 'aqua',
+    origin: { label: 'Vanaz', lat: 18.5133, lng: 73.805 },
+    destination: { label: 'Pune Railway Station', lat: 18.529, lng: 73.8755 },
     departureTime: '08:45:00',
   },
   {
     title: 'Hinjawadi Phase 1 → Civil Court',
-    subtitle: 'New Pink Line (Line 3) east–west corridor',
-    tag: 'Pink Line',
-    origin: { label: 'Hinjawadi Phase 1', lat: 18.590967, lng: 73.746300 },
-    destination: { label: 'Civil Court', lat: 18.528000, lng: 73.855500 },
+    subtitle: 'New Pink Line corridor',
+    tag: 'Line 3',
+    tagVariant: 'pink',
+    origin: { label: 'Hinjawadi Phase 1', lat: 18.590967, lng: 73.7463 },
+    destination: { label: 'Civil Court', lat: 18.528, lng: 73.8555 },
     departureTime: '09:30:00',
   },
 ];
@@ -48,8 +51,6 @@ interface SearchPanelProps {
   destText: string;
   departureTime: string;
   prefs: ModePreferences;
-  calendarStart: string;
-  calendarEnd: string;
   routing: boolean;
   onOriginText: (v: string) => void;
   onDestText: (v: string) => void;
@@ -72,8 +73,6 @@ export function SearchPanel({
   destText,
   departureTime,
   prefs,
-  calendarStart,
-  calendarEnd,
   routing,
   onOriginText,
   onDestText,
@@ -88,6 +87,7 @@ export function SearchPanel({
 }: SearchPanelProps) {
   const [activeField, setActiveField] = useState<'origin' | 'dest' | null>(null);
   const [suggestions, setSuggestions] = useState<Place[]>([]);
+  const [activeIdx, setActiveIdx] = useState<number>(-1);
   const [prefsOpen, setPrefsOpen] = useState(false);
 
   const query = activeField === 'origin' ? originText : activeField === 'dest' ? destText : '';
@@ -95,13 +95,17 @@ export function SearchPanel({
   useEffect(() => {
     if (!activeField || !searchReady || query.trim().length < 2) {
       setSuggestions([]);
+      setActiveIdx(-1);
       return;
     }
     let cancelled = false;
     const t = window.setTimeout(() => {
       onSearchPlaces(query)
         .then((places) => {
-          if (!cancelled) setSuggestions(places);
+          if (!cancelled) {
+            setSuggestions(places);
+            setActiveIdx(-1);
+          }
         })
         .catch(() => {
           if (!cancelled) setSuggestions([]);
@@ -113,21 +117,66 @@ export function SearchPanel({
     };
   }, [activeField, query, searchReady, onSearchPlaces]);
 
+  const selectSuggestion = (p: Place) => {
+    const sel: SelectedPlace = { label: p.name, lat: p.lat, lng: p.lon };
+    if (activeField === 'origin') {
+      onSelectOrigin(sel);
+      onOriginText(p.name);
+    } else {
+      onSelectDest(sel);
+      onDestText(p.name);
+    }
+    setActiveField(null);
+    setSuggestions([]);
+    setActiveIdx(-1);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (suggestions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIdx((i) => (i + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+    } else if (e.key === 'Enter' && activeIdx >= 0 && suggestions[activeIdx]) {
+      e.preventDefault();
+      selectSuggestion(suggestions[activeIdx]);
+    } else if (e.key === 'Escape') {
+      setSuggestions([]);
+      setActiveIdx(-1);
+    }
+  };
+
   const headwayMin = Math.round((prefs.metro_headway_sec ?? 420) / 60);
+  const canRoute = coreReady && Boolean(origin) && Boolean(destination) && !routing;
+  const ctaLabel = routing
+    ? 'Finding routes…'
+    : !coreReady
+      ? 'Loading transit data…'
+      : !origin || !destination
+        ? 'Select origin & destination'
+        : 'Find routes';
 
   return (
     <>
       <div className="card od-group">
         <div className="od-row">
-          <span className="od-dot origin" />
+          <span className="od-dot origin" aria-hidden="true" />
           <input
             className="od-input"
             type="text"
-            placeholder={searchReady ? 'Origin stop or place' : 'Loading search index…'}
+            placeholder={searchReady ? 'Origin stop or place' : 'Loading search…'}
             value={originText}
             aria-label="Origin"
+            aria-autocomplete="list"
+            aria-expanded={activeField === 'origin' && suggestions.length > 0}
+            aria-activedescendant={
+              activeField === 'origin' && activeIdx >= 0 ? `sugg-${activeIdx}` : undefined
+            }
             onFocus={() => setActiveField('origin')}
             onBlur={() => window.setTimeout(() => setActiveField(null), 160)}
+            onKeyDown={handleInputKeyDown}
             onChange={(e) => {
               onOriginText(e.target.value);
               onSelectOrigin(null);
@@ -143,20 +192,26 @@ export function SearchPanel({
                 onSelectOrigin(null);
               }}
             >
-              <IconClose />
+              <IconClose size={16} />
             </button>
           )}
         </div>
         <div className="od-row">
-          <span className="od-dot dest" />
+          <span className="od-dot dest" aria-hidden="true" />
           <input
             className="od-input"
             type="text"
-            placeholder={searchReady ? 'Destination stop or place' : 'Loading search index…'}
+            placeholder={searchReady ? 'Destination stop or place' : 'Loading search…'}
             value={destText}
             aria-label="Destination"
+            aria-autocomplete="list"
+            aria-expanded={activeField === 'dest' && suggestions.length > 0}
+            aria-activedescendant={
+              activeField === 'dest' && activeIdx >= 0 ? `sugg-${activeIdx}` : undefined
+            }
             onFocus={() => setActiveField('dest')}
             onBlur={() => window.setTimeout(() => setActiveField(null), 160)}
+            onKeyDown={handleInputKeyDown}
             onChange={(e) => {
               onDestText(e.target.value);
               onSelectDest(null);
@@ -172,7 +227,7 @@ export function SearchPanel({
                 onSelectDest(null);
               }}
             >
-              <IconClose />
+              <IconClose size={16} />
             </button>
           )}
         </div>
@@ -182,33 +237,31 @@ export function SearchPanel({
           aria-label="Swap origin and destination"
           onClick={onSwap}
         >
-          <IconSwap />
+          <IconSwap size={16} />
         </button>
 
         {activeField && suggestions.length > 0 && (
-          <div className="suggestions" role="listbox" aria-label="Local place suggestions">
+          <div className="suggestions" role="listbox" aria-label="Place suggestions">
             {suggestions.map((p, i) => (
               <button
                 key={`${p.name}-${p.lat}-${i}`}
+                id={`sugg-${i}`}
                 type="button"
-                className="suggestion-item"
+                className={`suggestion-item ${activeIdx === i ? 'is-active' : ''}`}
                 role="option"
+                aria-selected={activeIdx === i}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  const sel: SelectedPlace = { label: p.name, lat: p.lat, lng: p.lon };
-                  if (activeField === 'origin') {
-                    onSelectOrigin(sel);
-                    onOriginText(p.name);
-                  } else {
-                    onSelectDest(sel);
-                    onDestText(p.name);
-                  }
-                  setActiveField(null);
-                  setSuggestions([]);
+                  selectSuggestion(p);
                 }}
               >
-                <span className="suggestion-name">{p.name}</span>
-                <span className="suggestion-sub">{p.display_name}</span>
+                <span className="icon-tile tile-neutral" aria-hidden="true">
+                  <IconSearch size={14} />
+                </span>
+                <span className="suggestion-copy">
+                  <span className="suggestion-name">{p.name}</span>
+                  <span className="suggestion-sub">{p.display_name}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -217,11 +270,12 @@ export function SearchPanel({
 
       <div className="controls-row">
         <label className="time-field">
-          <span>Depart</span>
+          <span className="time-field-label">Depart</span>
           <input
             type="time"
             step={1}
             value={departureTime}
+            aria-label="Departure time"
             onChange={(e) => onTimeChange(e.target.value || '09:00:00')}
           />
         </label>
@@ -231,7 +285,7 @@ export function SearchPanel({
           aria-expanded={prefsOpen}
           onClick={() => setPrefsOpen((o) => !o)}
         >
-          Options <IconChevron open={prefsOpen} />
+          Options <IconChevron open={prefsOpen} size={15} />
         </button>
       </div>
 
@@ -241,6 +295,7 @@ export function SearchPanel({
             <button
               type="button"
               className={`pref-chip ${prefs.prefer_metro ? 'active' : ''}`}
+              aria-pressed={Boolean(prefs.prefer_metro)}
               onClick={() =>
                 onPrefsChange({
                   ...prefs,
@@ -255,6 +310,7 @@ export function SearchPanel({
             <button
               type="button"
               className={`pref-chip ${prefs.prefer_bus ? 'active' : ''}`}
+              aria-pressed={Boolean(prefs.prefer_bus)}
               onClick={() =>
                 onPrefsChange({
                   ...prefs,
@@ -268,6 +324,7 @@ export function SearchPanel({
             <button
               type="button"
               className={`pref-chip ${prefs.avoid_walking ? 'active' : ''}`}
+              aria-pressed={Boolean(prefs.avoid_walking)}
               onClick={() =>
                 onPrefsChange({ ...prefs, avoid_walking: !prefs.avoid_walking })
               }
@@ -277,6 +334,7 @@ export function SearchPanel({
             <button
               type="button"
               className={`pref-chip ${prefs.exclude_metro ? 'active' : ''}`}
+              aria-pressed={Boolean(prefs.exclude_metro)}
               onClick={() =>
                 onPrefsChange({
                   ...prefs,
@@ -291,8 +349,8 @@ export function SearchPanel({
 
           <label className="switch-row">
             <span>
-              Rush-hour bus slowdown (off by default)
-              <small>Applies 1.35× bus time during 08–11 &amp; 17–20 IST</small>
+              Rush-hour bus slowdown
+              <small>1.35× bus time during 08–11 &amp; 17–20 IST (off by default)</small>
             </span>
             <input
               type="checkbox"
@@ -305,8 +363,8 @@ export function SearchPanel({
 
           <label className="headway-row">
             <span>
-              Assumed metro headway: <strong>every {headwayMin} min</strong>{' '}
-              <span style={{ color: 'var(--color-label2)' }}>(assumption, not live)</span>
+              Assumed metro frequency: <strong>every {headwayMin} min</strong>{' '}
+              <span className="muted-inline">(not live)</span>
             </span>
             <input
               type="range"
@@ -327,14 +385,14 @@ export function SearchPanel({
 
       <button
         type="button"
-        className="primary-btn"
-        disabled={!coreReady || !origin || !destination || routing}
+        className={`primary-btn ${canRoute ? '' : 'is-inactive'}`}
+        disabled={!canRoute}
         onClick={onRoute}
       >
-        {routing ? 'Finding routes…' : !coreReady ? 'Loading engine…' : 'Find routes'}
+        {ctaLabel}
       </button>
 
-      <div className="section-label">Try an example trip</div>
+      <h2 className="examples-heading">Example trips</h2>
       <div className="examples-list">
         {EXAMPLE_TRIPS.map((ex) => (
           <button
@@ -344,24 +402,16 @@ export function SearchPanel({
             disabled={!coreReady || routing}
             onClick={() => onRunExample(ex)}
           >
-            <div>
+            <span className={`icon-tile tile-${ex.tagVariant}`} aria-hidden="true">
+              <IconMetro size={15} />
+            </span>
+            <div className="example-copy">
               <div className="example-title">{ex.title}</div>
               <div className="example-sub">{ex.subtitle}</div>
             </div>
-            <span className="example-tag">{ex.tag}</span>
+            <span className={`example-tag tag-${ex.tagVariant}`}>{ex.tag}</span>
           </button>
         ))}
-      </div>
-
-      <div className="hint-box">
-        <strong>Tip:</strong> Long-press (or right-click) anywhere on the map to drop an Origin or
-        Destination pin. Geocoding runs 100% locally in WebAssembly.
-      </div>
-
-      <div className="hint-box">
-        <strong>Static schedule snapshot:</strong> GTFS timetable covers{' '}
-        {formatCalendarDate(calendarStart)} – {formatCalendarDate(calendarEnd)} and is not live.
-        Date range is ignored during routing; metro headway ({headwayMin} min) is an assumption.
       </div>
     </>
   );

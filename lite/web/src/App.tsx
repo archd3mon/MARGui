@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AboutModal } from './components/AboutModal';
+import {
+  IconInfo,
+  IconMargMark,
+  IconSidebarCollapse,
+  IconSidebarExpand,
+} from './components/Icons';
 import { ItineraryPanel } from './components/ItineraryPanel';
 import { MapView } from './components/MapView';
 import { ResultsPanel } from './components/ResultsPanel';
 import { type ExampleTrip, SearchPanel } from './components/SearchPanel';
+import { NoticeBanner } from './components/StateNotice';
 import type {
   EngineStats,
   ModePreferences,
@@ -12,11 +20,12 @@ import type {
   RouteResponse,
   SelectedPlace,
 } from './types';
-import { formatMb, timeInputToSeconds } from './utils/format';
+import { timeInputToSeconds } from './utils/format';
 import { RouterClient } from './worker/client';
 
 type View = 'search' | 'results' | 'itinerary';
 const SHEET_SNAPS = [0.14, 0.5, 0.92] as const;
+const SNAP_LABELS = ['Peek', 'Half', 'Full'] as const;
 
 export function App() {
   const isEmbed = useMemo(() => {
@@ -26,8 +35,12 @@ export function App() {
 
   const clientRef = useRef<RouterClient | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const [progress, setProgress] = useState('Starting worker…');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== 'undefined' && !navigator.onLine
+  );
   const [stats, setStats] = useState<EngineStats>({
     coreReady: false,
     searchReady: false,
@@ -65,14 +78,35 @@ export function App() {
   const [dragOffsetPx, setDragOffsetPx] = useState<number | null>(null);
   const dragStartY = useRef(0);
   const dragBaseSnap = useRef<number>(SHEET_SNAPS[1]);
+  const didDragRef = useRef(false);
+
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const goOnline = () => setIsOffline(false);
+    const goOffline = () => setIsOffline(true);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
 
   useEffect(() => {
     const client = new RouterClient({
-      onProgress: (m) => setProgress(m),
-      onReady: (s) => {
-        setStats(s);
-        setProgress('Ready');
-      },
+      onProgress: () => undefined,
+      onReady: (s) => setStats(s),
       onSearchReady: (s) => setStats(s),
       onError: (m) => setErrorMsg(m),
     });
@@ -96,6 +130,8 @@ export function App() {
       setRouting(true);
       setErrorMsg(null);
       setHighlightedLeg(null);
+      setView('results');
+      setSheetSnap(SHEET_SNAPS[1]);
       try {
         const res = await clientRef.current.route({
           source: { lat: src.lat, lng: src.lng },
@@ -110,8 +146,6 @@ export function App() {
           lastQueryMs: res.durationMs,
           memoryBytes: res.memoryBytes,
         }));
-        setView('results');
-        setSheetSnap(SHEET_SNAPS[1]);
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : String(err));
       } finally {
@@ -128,6 +162,14 @@ export function App() {
     setDestText(ex.destination.label);
     setDepartureTime(ex.departureTime);
     void runRoute(ex.origin, ex.destination, ex.departureTime, prefs);
+  };
+
+  const handleTryDaytime = () => {
+    const nextTime = '09:15:00';
+    setDepartureTime(nextTime);
+    if (origin && destination) {
+      void runRoute(origin, destination, nextTime, prefs);
+    }
   };
 
   const handleSwap = () => {
@@ -149,99 +191,158 @@ export function App() {
     }
   };
 
-  // Bottom sheet drag handlers
-  const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  // Bottom sheet drag handlers + single-pointer / keyboard snap cycle
+  const onHandlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     dragStartY.current = e.clientY;
     dragBaseSnap.current = sheetSnap;
+    didDragRef.current = false;
     setDragOffsetPx(0);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onHandlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (dragOffsetPx === null) return;
-    setDragOffsetPx(e.clientY - dragStartY.current);
+    const dy = e.clientY - dragStartY.current;
+    if (Math.abs(dy) > 6) didDragRef.current = true;
+    setDragOffsetPx(dy);
   };
 
-  const onHandlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const finishDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (dragOffsetPx === null) return;
-    const vh = window.innerHeight || 700;
-    const currentFrac = dragBaseSnap.current - dragOffsetPx / vh;
-    let closest: number = SHEET_SNAPS[0];
-    for (const s of SHEET_SNAPS) {
-      if (Math.abs(s - currentFrac) < Math.abs(closest - currentFrac)) {
-        closest = s;
+    if (didDragRef.current) {
+      const vh = window.innerHeight || 700;
+      const currentFrac = dragBaseSnap.current - dragOffsetPx / vh;
+      let closest: number = SHEET_SNAPS[0];
+      for (const s of SHEET_SNAPS) {
+        if (Math.abs(s - currentFrac) < Math.abs(closest - currentFrac)) {
+          closest = s;
+        }
       }
+      setSheetSnap(closest);
     }
-    setSheetSnap(closest);
     setDragOffsetPx(null);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
   };
 
-  // Sheet CSS height relative to main-area so engine-stats stays visible at every snap
+  const cycleSheetSnap = () => {
+    if (didDragRef.current) {
+      didDragRef.current = false;
+      return;
+    }
+    const idx = SHEET_SNAPS.indexOf(sheetSnap as (typeof SHEET_SNAPS)[number]);
+    const nextIdx = (idx + 1) % SHEET_SNAPS.length;
+    setSheetSnap(SHEET_SNAPS[nextIdx]);
+  };
+
+  const sheetSnapIdx = Math.max(0, SHEET_SNAPS.indexOf(sheetSnap as (typeof SHEET_SNAPS)[number]));
+  const nextSnapLabel = SNAP_LABELS[(sheetSnapIdx + 1) % SHEET_SNAPS.length];
+
   const sheetHeightStyle =
     dragOffsetPx !== null
       ? `clamp(14%, calc(${dragBaseSnap.current * 100}% - ${dragOffsetPx}px), 92%)`
       : `${sheetSnap * 100}%`;
 
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 768
-  );
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    setIsMobile(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [view]);
 
+  const headwayMin = Math.round((prefs.metro_headway_sec ?? 420) / 60);
+
   return (
     <div className="app-shell">
-      {!isEmbed && (
-        <header className="topbar">
-          <div className="brand">
-            <img src="./icons/icon.svg" alt="" className="brand-mark" />
-            <span className="brand-title">Marg Lite</span>
-            <span className="brand-badge">Pune · WASM</span>
-          </div>
-          <div className="topbar-meta">
-            <span className="hide-sm">Zero backend · Static GTFS (23 Feb – 22 Aug 2026)</span>
-            <span>
-              <span className={`status-dot ${errorMsg ? 'err' : stats.coreReady ? 'ok' : 'loading'}`} />
-              {stats.coreReady ? 'Offline-ready' : progress}
-            </span>
-          </div>
-        </header>
+      <MapView
+        origin={origin}
+        destination={destination}
+        route={selectedRoute}
+        highlightedLeg={highlightedLeg}
+        sheetSnap={sheetSnap}
+        isMobile={isMobile}
+        sidebarOpen={!isMobile && !sidebarCollapsed}
+        isOffline={isOffline}
+        onDropPin={handleDropPin}
+      />
+
+      {/* Mobile-only small floating About button */}
+      {isMobile && (
+        <button
+          type="button"
+          className="mobile-about-fab"
+          aria-label="About this demo"
+          title="About this demo"
+          onClick={() => setAboutOpen(true)}
+        >
+          <IconInfo size={18} />
+        </button>
       )}
 
-      <div className="main-area">
-        <aside
-          className={`sidebar ${dragOffsetPx !== null ? 'dragging' : ''}`}
-          style={isMobile ? { height: sheetHeightStyle } : undefined}
+      {/* Desktop collapsed expand button */}
+      {!isMobile && sidebarCollapsed && (
+        <button
+          type="button"
+          className="sidebar-expand-fab"
+          aria-label="Open Marg sidebar"
+          onClick={() => setSidebarCollapsed(false)}
         >
-          <div
+          <IconMargMark size={20} />
+          <span className="expand-label">Marg</span>
+          <IconSidebarExpand size={18} />
+        </button>
+      )}
+
+      {/* Floating Desktop Sidebar / Mobile Bottom Sheet */}
+      {(!sidebarCollapsed || isMobile) && (
+        <aside
+          className={`sidebar ${dragOffsetPx !== null ? 'dragging' : ''} ${
+            isMobile && sheetSnap <= SHEET_SNAPS[0] ? 'is-peek' : ''
+          }`}
+          style={isMobile ? { height: sheetHeightStyle } : undefined}
+          aria-label="Trip planner"
+        >
+          {/* Mobile grab handle + single-pointer / keyboard snap cycle */}
+          <button
+            type="button"
             className="sheet-handle-area"
-            role="button"
-            tabIndex={0}
-            aria-label="Drag bottom sheet"
+            aria-label={`Resize panel (${SNAP_LABELS[sheetSnapIdx]} view; tap for ${nextSnapLabel})`}
             onPointerDown={onHandlePointerDown}
             onPointerMove={onHandlePointerMove}
-            onPointerUp={onHandlePointerUp}
-            onClick={() => {
-              const nextIdx = (SHEET_SNAPS.indexOf(sheetSnap as (typeof SHEET_SNAPS)[number]) + 1) % SHEET_SNAPS.length;
-              setSheetSnap(SHEET_SNAPS[nextIdx]);
-            }}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
+            onLostPointerCapture={finishDrag}
+            onClick={cycleSheetSnap}
           >
-            <div className="sheet-handle" />
-          </div>
+            <span className="sheet-handle" aria-hidden="true" />
+            <span className="sheet-snap-hint" aria-hidden="true">
+              {SNAP_LABELS[sheetSnapIdx]} · Tap for {nextSnapLabel}
+            </span>
+          </button>
+
+          {/* Desktop internal sidebar brand row (NOT a full-width topbar) */}
+          {!isMobile && (
+            <div className="sidebar-brand-row">
+              <div className="sidebar-brand">
+                <IconMargMark size={22} />
+                <span className="sidebar-wordmark">Marg</span>
+              </div>
+              <button
+                type="button"
+                className="sidebar-collapse-btn"
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                onClick={() => setSidebarCollapsed(true)}
+              >
+                <IconSidebarCollapse size={18} />
+              </button>
+            </div>
+          )}
 
           <div ref={scrollRef} className="panel-scroll">
-            {errorMsg && <div className="warning-banner">{errorMsg}</div>}
+            {errorMsg && (
+              <NoticeBanner tone="warning" title="Something went wrong">
+                {errorMsg}
+              </NoticeBanner>
+            )}
 
             {view === 'search' && (
               <SearchPanel
@@ -253,8 +354,6 @@ export function App() {
                 destText={destText}
                 departureTime={departureTime}
                 prefs={prefs}
-                calendarStart={stats.calendarStart}
-                calendarEnd={stats.calendarEnd}
                 routing={routing}
                 onOriginText={setOriginText}
                 onDestText={setDestText}
@@ -273,11 +372,12 @@ export function App() {
               />
             )}
 
-            {view === 'results' && response && (
+            {view === 'results' && (
               <ResultsPanel
                 originLabel={origin?.label ?? 'Origin'}
                 destLabel={destination?.label ?? 'Destination'}
                 response={response}
+                routing={routing}
                 selectedId={selectedRoute?.route_id ?? null}
                 onSelect={(r) => {
                   setSelectedRoute(r);
@@ -288,11 +388,15 @@ export function App() {
                   setHighlightedLeg(null);
                   setView('search');
                 }}
+                onTryDaytime={handleTryDaytime}
               />
             )}
 
             {view === 'itinerary' && selectedRoute && (
               <ItineraryPanel
+                originLabel={origin?.label ?? 'Origin'}
+                destLabel={destination?.label ?? 'Destination'}
+                departureTimeSec={response?.departure_time_used ?? timeInputToSeconds(departureTime)}
                 route={selectedRoute}
                 highlightedLeg={highlightedLeg}
                 onHighlightLeg={setHighlightedLeg}
@@ -300,38 +404,40 @@ export function App() {
                   setHighlightedLeg(null);
                   setView('results');
                 }}
+                onEditTrip={() => {
+                  setHighlightedLeg(null);
+                  setView('search');
+                }}
               />
             )}
           </div>
 
-          <footer className="engine-stats" aria-label="Engine statistics">
-            <span>
-              <span className={`status-dot ${stats.coreReady ? 'ok' : 'loading'}`} />
-              {stats.lastQueryMs !== null
-                ? `Query ${stats.lastQueryMs.toFixed(1)} ms`
-                : stats.coreReady
-                  ? `Load ${stats.loadCoreMs} ms`
-                  : progress}
-            </span>
-            <span>
-              {stats.memoryBytes > 0 ? `WASM ${formatMb(stats.memoryBytes)}` : '—'}
-              {stats.searchReady ? ` · ${Math.round(stats.placeCount / 1000)}k places` : ''}
-            </span>
-          </footer>
+          {/* Desktop left-aligned clean two-line About footer (no memory stats) */}
+          {!isMobile && (
+            <div className="sidebar-footer">
+              <button
+                type="button"
+                className="sidebar-about-btn"
+                onClick={() => setAboutOpen(true)}
+              >
+                <span className="sidebar-about-title">About this demo</span>
+                <span className="sidebar-about-sub">Static timetable · Not live</span>
+              </button>
+            </div>
+          )}
         </aside>
+      )}
 
-        <MapView
-          origin={origin}
-          destination={destination}
-          route={selectedRoute}
-          highlightedLeg={highlightedLeg}
-          onDropPin={handleDropPin}
-        />
+      {isEmbed && !isMobile && sidebarCollapsed && (
+        <span className="sr-only">Marg Lite embed mode</span>
+      )}
 
-        {isEmbed && (
-          <div className="embed-pill">Marg Lite · Pune WASM</div>
-        )}
-      </div>
+      <AboutModal
+        open={aboutOpen}
+        stats={stats}
+        headwayMin={headwayMin}
+        onClose={() => setAboutOpen(false)}
+      />
     </div>
   );
 }

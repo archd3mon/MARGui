@@ -158,5 +158,53 @@ console.log(
 const pinkSearch = JSON.parse(engine.search("Balewadi High Street", 3));
 console.log(`  Pink search('Balewadi High Street') -> top: ${pinkSearch[0]?.display_name}`);
 
+// Verify non-operational Pink Line (Line 3) stations are NEVER boarded, alighted, or transferred at
+const pinkMeta = JSON.parse(fs.readFileSync(path.join(rootDir, "data", "pink_line.json"), "utf8"));
+const closedStations = pinkMeta.stations.filter((s) => s.operational === false);
+const closedNames = new Set(closedStations.map((s) => s.name.toLowerCase()));
+if (closedStations.length !== 4) {
+  throw new Error(`Expected 4 non-operational Pink Line stations, found ${closedStations.length}`);
+}
+
+const civilCourt = { lat: 18.528000, lng: 73.855500 };
+const hinjawadi = { lat: 18.590967, lng: 73.746300 };
+const closedProbes = [
+  ...closedStations.flatMap((s) => [
+    { label: `from ${s.name} -> Civil Court`, source: { lat: s.lat, lng: s.lon }, destination: civilCourt },
+    { label: `Hinjawadi Ph1 -> ${s.name}`, source: hinjawadi, destination: { lat: s.lat, lng: s.lon } },
+  ]),
+  { label: "Hinjawadi Ph1 -> Civil Court (full pass)", source: hinjawadi, destination: civilCourt },
+  { label: "Maan -> Swargate (transfer pass)", source: { lat: 18.579213, lng: 73.688016 }, destination: { lat: 18.5015, lng: 73.8565 } },
+];
+
+for (const probe of closedProbes) {
+  const res = JSON.parse(
+    engine.route(
+      JSON.stringify({
+        source: probe.source,
+        destination: probe.destination,
+        departure_time_sec: 32400,
+        mode_preferences: { prefer_metro: true },
+      })
+    )
+  );
+  for (const r of res.routes) {
+    for (const leg of r.legs) {
+      if (leg.mode !== "metro") continue;
+      for (const endpoint of [leg.from_node.name, leg.to_node.name]) {
+        if (closedNames.has(endpoint.toLowerCase())) {
+          throw new Error(
+            `Closed Pink Line station "${endpoint}" used on metro leg (${probe.label}) in route ${r.route_id}`
+          );
+        }
+      }
+    }
+  }
+}
+// Verify none of the closed stations exist in the Pink Line metro stop names at all
+console.log(
+  `  Pink Line closed-station guard PASS: ${closedStations.map((s) => s.name).join(", ")} (${closedProbes.length} probes)`
+);
+
 if (memAfter50 >= 64) throw new Error(`WASM memory exceeded 64 MB: ${memAfter50}`);
 if (wasmGz >= 400 * 1024) throw new Error(`WASM gzip exceeded 400 KB: ${wasmGz}`);
